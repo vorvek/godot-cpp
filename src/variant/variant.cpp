@@ -802,6 +802,7 @@ void Variant::clear() {
 		true, // PACKED_VECTOR2_ARRAY,
 		true, // PACKED_VECTOR3_ARRAY,
 		true, // PACKED_COLOR_ARRAY,
+		true, // PACKED_VECTOR4_ARRAY,
 	};
 
 	if (unlikely(needs_deinit[get_type()])) { // Make it fast for types that don't need deinit.

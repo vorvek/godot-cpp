@@ -96,24 +96,12 @@ bool GDExtensionBinding::api_initialized = false;
 int GDExtensionBinding::level_initialized[MODULE_INITIALIZATION_LEVEL_MAX] = { 0 };
 GDExtensionBinding::InitDataList GDExtensionBinding::initdata;
 
-// Partial definition of the legacy interface so we can detect it and show an error.
-typedef struct {
-	uint32_t version_major;
-	uint32_t version_minor;
-	uint32_t version_patch;
-	const char *version_string;
-
-	GDExtensionInterfaceFunctionPtr unused1;
-	GDExtensionInterfaceFunctionPtr unused2;
-	GDExtensionInterfaceFunctionPtr unused3;
-
-	GDExtensionInterfacePrintError print_error;
-	GDExtensionInterfacePrintErrorWithMessage print_error_with_message;
-} LegacyGDExtensionInterface;
-
 GDExtensionBool GDExtensionBinding::init(GDExtensionInterfaceGetProcAddress p_get_proc_address, GDExtensionClassLibraryPtr p_library, InitData *p_init_data, GDExtensionInitialization *r_initialization) {
 	if (!p_init_data || !p_init_data->init_callback) {
 		ERR_FAIL_V_MSG(false, "Initialization callback must be defined.");
+	}
+	if (!p_get_proc_address) {
+		ERR_FAIL_V_MSG(false, "GDExtension get_proc_address callback must be defined.");
 	}
 
 	if (api_initialized) {
@@ -123,16 +111,6 @@ GDExtensionBool GDExtensionBinding::init(GDExtensionInterfaceGetProcAddress p_ge
 		r_initialization->minimum_initialization_level = p_init_data->minimum_initialization_level;
 
 		return true;
-	}
-
-	// Make sure we weren't passed the legacy struct.
-	uint32_t *raw_interface = (uint32_t *)(void *)p_get_proc_address;
-	if (uintptr_t(p_get_proc_address) % alignof(LegacyGDExtensionInterface) == 0 && raw_interface[0] == 4 && raw_interface[1] == 0) {
-		// Use the legacy interface only to give a nice error.
-		LegacyGDExtensionInterface *legacy_interface = (LegacyGDExtensionInterface *)p_get_proc_address;
-		::godot::gdextension_interface::print_error = (GDExtensionInterfacePrintError)legacy_interface->print_error;
-		ERR_PRINT_EARLY("Cannot load a GDExtension built for Godot 4.1+ in Godot 4.0.");
-		return false;
 	}
 
 	// Load the "print_error" function first (needed by the ERR_PRINT_EARLY() macro).

@@ -38,6 +38,7 @@
 
 #include <cstring>
 #include <initializer_list>
+#include <limits>
 #include <new>
 #include <type_traits>
 #include <utility>
@@ -140,32 +141,27 @@ private:
 		return (USize *)((uint8_t *)_ptr - DATA_OFFSET + SIZE_OFFSET);
 	}
 
-	_FORCE_INLINE_ USize _get_alloc_size(USize p_elements) const {
-		return next_po2(p_elements * sizeof(T));
-	}
-
 	_FORCE_INLINE_ bool _get_alloc_size_checked(USize p_elements, USize *out) const {
 		if (unlikely(p_elements == 0)) {
 			*out = 0;
 			return true;
 		}
-#if defined(__GNUC__) && defined(IS_32_BIT)
-		USize o;
-		USize p;
-		if (__builtin_mul_overflow(p_elements, sizeof(T), &o)) {
+
+		constexpr USize max_alloc = static_cast<USize>((std::numeric_limits<size_t>::max)());
+		if (unlikely(max_alloc <= DATA_OFFSET || p_elements > (max_alloc - DATA_OFFSET) / sizeof(T))) {
 			*out = 0;
 			return false;
 		}
-		*out = next_po2(o);
-		if (__builtin_add_overflow(o, static_cast<USize>(32), &p)) {
-			return false; // No longer allocated here.
+
+		const USize bytes = p_elements * sizeof(T);
+		const USize alloc_size = next_po2(bytes);
+		if (unlikely(alloc_size < bytes || alloc_size > max_alloc - DATA_OFFSET)) {
+			*out = 0;
+			return false;
 		}
-#else
-		// Speed is more important than correctness here, do the operations unchecked
-		// and hope for the best.
-		*out = _get_alloc_size(p_elements);
-#endif
-		return *out;
+
+		*out = alloc_size;
+		return true;
 	}
 
 	// Decrements the reference count. Deallocates the backing buffer if needed.
@@ -315,8 +311,10 @@ typename CowData<T>::USize CowData<T>::_copy_on_write() {
 	if (unlikely(rc > 1)) {
 		/* in use by more than me */
 		USize current_size = *_get_size();
+		USize alloc_size;
+		ERR_FAIL_COND_V(!_get_alloc_size_checked(current_size, &alloc_size), 0);
 
-		uint8_t *mem_new = (uint8_t *)Memory::alloc_static(_get_alloc_size(current_size) + DATA_OFFSET, false);
+		uint8_t *mem_new = (uint8_t *)Memory::alloc_static(alloc_size + DATA_OFFSET, false);
 		ERR_FAIL_NULL_V(mem_new, 0);
 
 		SafeNumeric<USize> *_refc_ptr = _get_refcount_ptr(mem_new);
@@ -363,7 +361,8 @@ Error CowData<T>::resize(Size p_size) {
 	// possibly changing size, copy on write
 	_copy_on_write();
 
-	USize current_alloc_size = _get_alloc_size(current_size);
+	USize current_alloc_size;
+	ERR_FAIL_COND_V(!_get_alloc_size_checked(current_size, &current_alloc_size), ERR_OUT_OF_MEMORY);
 	USize alloc_size;
 	ERR_FAIL_COND_V(!_get_alloc_size_checked(p_size, &alloc_size), ERR_OUT_OF_MEMORY);
 

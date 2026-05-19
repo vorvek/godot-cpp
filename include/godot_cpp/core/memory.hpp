@@ -38,6 +38,7 @@
 #include <godot_cpp/godot.hpp>
 
 #include <type_traits>
+#include <limits>
 
 // p_dummy argument is added to avoid conflicts with the engine functions when both engine and GDExtension are built as a static library on iOS.
 void *operator new(size_t p_size, const char *p_dummy, const char *p_description); ///< operator new that takes a description and uses MemoryStaticPool
@@ -151,6 +152,9 @@ T *memnew_arr_template(size_t p_elements, const char *p_descr = "") {
 	}
 	/** overloading operator new[] cannot be done , because it may not return the real allocated address (it may pad the 'element count' before the actual array). Because of that, it must be done by hand. This is the
 	same strategy used by std::vector, and the Vector class, so it should be safe.*/
+
+	constexpr size_t max_alloc = (std::numeric_limits<size_t>::max)();
+	ERR_FAIL_COND_V(p_elements > (max_alloc - Memory::DATA_OFFSET) / sizeof(T), nullptr);
 
 	size_t len = sizeof(T) * p_elements;
 	uint8_t *mem = (uint8_t *)Memory::alloc_static(len, true);

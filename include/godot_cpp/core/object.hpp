@@ -121,8 +121,14 @@ T *Object::cast_to(Object *p_object) {
 	if (p_object == nullptr) {
 		return nullptr;
 	}
-	StringName class_name = T::get_class_static();
-	GDExtensionObjectPtr casted = ::godot::gdextension_interface::object_cast_to(p_object->_owner, ::godot::gdextension_interface::classdb_get_class_tag(class_name._native_ptr()));
+	static void *class_tag = nullptr;
+	if (class_tag == nullptr) {
+		class_tag = ::godot::gdextension_interface::classdb_get_class_tag(T::get_class_static()._native_ptr());
+	}
+	if (class_tag == nullptr) {
+		return nullptr;
+	}
+	GDExtensionObjectPtr casted = ::godot::gdextension_interface::object_cast_to(p_object->_owner, class_tag);
 	if (casted == nullptr) {
 		return nullptr;
 	}
@@ -134,8 +140,14 @@ const T *Object::cast_to(const Object *p_object) {
 	if (p_object == nullptr) {
 		return nullptr;
 	}
-	StringName class_name = T::get_class_static();
-	GDExtensionObjectPtr casted = ::godot::gdextension_interface::object_cast_to(p_object->_owner, ::godot::gdextension_interface::classdb_get_class_tag(class_name._native_ptr()));
+	static void *class_tag = nullptr;
+	if (class_tag == nullptr) {
+		class_tag = ::godot::gdextension_interface::classdb_get_class_tag(T::get_class_static()._native_ptr());
+	}
+	if (class_tag == nullptr) {
+		return nullptr;
+	}
+	GDExtensionObjectPtr casted = ::godot::gdextension_interface::object_cast_to(p_object->_owner, class_tag);
 	if (casted == nullptr) {
 		return nullptr;
 	}

@@ -215,12 +215,13 @@ _FORCE_INLINE_ AABB Transform3D::xform_inv(const AABB &p_aabb) const {
 
 PackedVector3Array Transform3D::xform(const PackedVector3Array &p_array) const {
 	PackedVector3Array array;
-	array.resize(p_array.size());
+	const int64_t size = p_array.size();
+	array.resize(size);
 
 	const Vector3 *r = p_array.ptr();
 	Vector3 *w = array.ptrw();
 
-	for (int i = 0; i < p_array.size(); ++i) {
+	for (int64_t i = 0; i < size; ++i) {
 		w[i] = xform(r[i]);
 	}
 	return array;
@@ -228,12 +229,13 @@ PackedVector3Array Transform3D::xform(const PackedVector3Array &p_array) const {
 
 PackedVector3Array Transform3D::xform_inv(const PackedVector3Array &p_array) const {
 	PackedVector3Array array;
-	array.resize(p_array.size());
+	const int64_t size = p_array.size();
+	array.resize(size);
 
 	const Vector3 *r = p_array.ptr();
 	Vector3 *w = array.ptrw();
 
-	for (int i = 0; i < p_array.size(); ++i) {
+	for (int64_t i = 0; i < size; ++i) {
 		w[i] = xform_inv(r[i]);
 	}
 	return array;

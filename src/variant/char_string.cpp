@@ -145,7 +145,7 @@ void CharStringT<T>::copy_from(const T *p_cstr) {
 
 	ERR_FAIL_COND_MSG(err != OK, "Failed to copy C-string.");
 
-	memcpy(ptrw(), p_cstr, len);
+	memcpy(ptrw(), p_cstr, len * sizeof(T));
 }
 
 template class CharStringT<char>;
