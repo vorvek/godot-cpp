@@ -226,12 +226,13 @@ Rect2 Transform2D::xform_inv(const Rect2 &p_rect) const {
 
 PackedVector2Array Transform2D::xform(const PackedVector2Array &p_array) const {
 	PackedVector2Array array;
-	array.resize(p_array.size());
+	const int64_t size = p_array.size();
+	array.resize(size);
 
 	const Vector2 *r = p_array.ptr();
 	Vector2 *w = array.ptrw();
 
-	for (int i = 0; i < p_array.size(); ++i) {
+	for (int64_t i = 0; i < size; ++i) {
 		w[i] = xform(r[i]);
 	}
 	return array;
@@ -239,12 +240,13 @@ PackedVector2Array Transform2D::xform(const PackedVector2Array &p_array) const {
 
 PackedVector2Array Transform2D::xform_inv(const PackedVector2Array &p_array) const {
 	PackedVector2Array array;
-	array.resize(p_array.size());
+	const int64_t size = p_array.size();
+	array.resize(size);
 
 	const Vector2 *r = p_array.ptr();
 	Vector2 *w = array.ptrw();
 
-	for (int i = 0; i < p_array.size(); ++i) {
+	for (int64_t i = 0; i < size; ++i) {
 		w[i] = xform_inv(r[i]);
 	}
 	return array;

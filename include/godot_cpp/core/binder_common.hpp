@@ -276,6 +276,36 @@ void call_with_variant_args_retc_helper(T *p_instance, R (T::*p_method)(P...) co
 	(void)p_args; // Avoid warning.
 }
 
+#ifndef DEBUG_METHODS_ENABLED
+template <typename T, typename... P, size_t... Is>
+void call_with_variant_args_dv_exact_helper(T *p_instance, void (T::*p_method)(P...), const GDExtensionConstVariantPtr *p_args, GDExtensionCallError &r_error, IndexSequence<Is...>) {
+	r_error.error = GDEXTENSION_CALL_OK;
+	(p_instance->*p_method)(VariantCaster<P>::cast(Variant(p_args[Is]))...);
+	(void)p_args;
+}
+
+template <typename T, typename... P, size_t... Is>
+void call_with_variant_argsc_dv_exact_helper(T *p_instance, void (T::*p_method)(P...) const, const GDExtensionConstVariantPtr *p_args, GDExtensionCallError &r_error, IndexSequence<Is...>) {
+	r_error.error = GDEXTENSION_CALL_OK;
+	(p_instance->*p_method)(VariantCaster<P>::cast(Variant(p_args[Is]))...);
+	(void)p_args;
+}
+
+template <typename T, typename R, typename... P, size_t... Is>
+void call_with_variant_args_ret_dv_exact_helper(T *p_instance, R (T::*p_method)(P...), const GDExtensionConstVariantPtr *p_args, Variant &r_ret, GDExtensionCallError &r_error, IndexSequence<Is...>) {
+	r_error.error = GDEXTENSION_CALL_OK;
+	r_ret = (p_instance->*p_method)(VariantCaster<P>::cast(Variant(p_args[Is]))...);
+	(void)p_args;
+}
+
+template <typename T, typename R, typename... P, size_t... Is>
+void call_with_variant_args_retc_dv_exact_helper(T *p_instance, R (T::*p_method)(P...) const, const GDExtensionConstVariantPtr *p_args, Variant &r_ret, GDExtensionCallError &r_error, IndexSequence<Is...>) {
+	r_error.error = GDEXTENSION_CALL_OK;
+	r_ret = (p_instance->*p_method)(VariantCaster<P>::cast(Variant(p_args[Is]))...);
+	(void)p_args;
+}
+#endif
+
 template <typename T, typename... P>
 void call_with_variant_args(T *p_instance, void (T::*p_method)(P...), const Variant **p_args, int p_argcount, GDExtensionCallError &r_error) {
 #ifdef DEBUG_ENABLED
@@ -351,6 +381,13 @@ void call_with_variant_args_dv(T *p_instance, void (T::*p_method)(P...), const G
 	}
 #endif
 
+#ifndef DEBUG_METHODS_ENABLED
+	if (missing == 0) {
+		call_with_variant_args_dv_exact_helper<T, P...>(p_instance, p_method, p_args, r_error, BuildIndexSequence<sizeof...(P)>{});
+		return;
+	}
+#endif
+
 	Variant args[sizeof...(P) == 0 ? 1 : sizeof...(P)]; // Avoid zero sized array.
 	std::array<const Variant *, sizeof...(P)> argsp;
 	for (int32_t i = 0; i < (int32_t)sizeof...(P); i++) {
@@ -382,6 +419,13 @@ void call_with_variant_argsc_dv(T *p_instance, void (T::*p_method)(P...) const, 
 	if (missing > dvs) {
 		r_error.error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS;
 		r_error.expected = (int32_t)sizeof...(P);
+		return;
+	}
+#endif
+
+#ifndef DEBUG_METHODS_ENABLED
+	if (missing == 0) {
+		call_with_variant_argsc_dv_exact_helper<T, P...>(p_instance, p_method, p_args, r_error, BuildIndexSequence<sizeof...(P)>{});
 		return;
 	}
 #endif
@@ -421,6 +465,13 @@ void call_with_variant_args_ret_dv(T *p_instance, R (T::*p_method)(P...), const 
 	}
 #endif
 
+#ifndef DEBUG_METHODS_ENABLED
+	if (missing == 0) {
+		call_with_variant_args_ret_dv_exact_helper<T, R, P...>(p_instance, p_method, p_args, r_ret, r_error, BuildIndexSequence<sizeof...(P)>{});
+		return;
+	}
+#endif
+
 	Variant args[sizeof...(P) == 0 ? 1 : sizeof...(P)]; // Avoid zero sized array.
 	std::array<const Variant *, sizeof...(P)> argsp;
 	for (int32_t i = 0; i < (int32_t)sizeof...(P); i++) {
@@ -452,6 +503,13 @@ void call_with_variant_args_retc_dv(T *p_instance, R (T::*p_method)(P...) const,
 	if (missing > dvs) {
 		r_error.error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS;
 		r_error.expected = (int32_t)sizeof...(P);
+		return;
+	}
+#endif
+
+#ifndef DEBUG_METHODS_ENABLED
+	if (missing == 0) {
+		call_with_variant_args_retc_dv_exact_helper<T, R, P...>(p_instance, p_method, p_args, r_ret, r_error, BuildIndexSequence<sizeof...(P)>{});
 		return;
 	}
 #endif
@@ -547,6 +605,15 @@ void call_with_variant_args_static(void (*p_method)(P...), const Variant **p_arg
 #endif
 }
 
+#ifndef DEBUG_METHODS_ENABLED
+template <typename... P, size_t... Is>
+void call_with_variant_args_static_dv_exact_helper(void (*p_method)(P...), const GDExtensionConstVariantPtr *p_args, GDExtensionCallError &r_error, IndexSequence<Is...>) {
+	r_error.error = GDEXTENSION_CALL_OK;
+	(p_method)(VariantCaster<P>::cast(Variant(p_args[Is]))...);
+	(void)p_args;
+}
+#endif
+
 template <typename... P>
 void call_with_variant_args_static_dv(void (*p_method)(P...), const GDExtensionConstVariantPtr *p_args, int p_argcount, GDExtensionCallError &r_error, const LocalVector<Variant> &default_values) {
 #ifdef DEBUG_ENABLED
@@ -564,6 +631,13 @@ void call_with_variant_args_static_dv(void (*p_method)(P...), const GDExtensionC
 	if (missing > dvs) {
 		r_error.error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS;
 		r_error.expected = sizeof...(P);
+		return;
+	}
+#endif
+
+#ifndef DEBUG_METHODS_ENABLED
+	if (missing == 0) {
+		call_with_variant_args_static_dv_exact_helper<P...>(p_method, p_args, r_error, BuildIndexSequence<sizeof...(P)>{});
 		return;
 	}
 #endif
@@ -639,6 +713,15 @@ void call_with_variant_args_static_ret(R (*p_method)(P...), const Variant **p_ar
 #endif
 }
 
+#ifndef DEBUG_METHODS_ENABLED
+template <typename R, typename... P, size_t... Is>
+void call_with_variant_args_static_ret_dv_exact_helper(R (*p_method)(P...), const GDExtensionConstVariantPtr *p_args, Variant &r_ret, GDExtensionCallError &r_error, IndexSequence<Is...>) {
+	r_error.error = GDEXTENSION_CALL_OK;
+	r_ret = (p_method)(VariantCaster<P>::cast(Variant(p_args[Is]))...);
+	(void)p_args;
+}
+#endif
+
 template <typename R, typename... P>
 void call_with_variant_args_static_ret_dv(R (*p_method)(P...), const GDExtensionConstVariantPtr *p_args, int p_argcount, Variant &r_ret, GDExtensionCallError &r_error, const LocalVector<Variant> &default_values) {
 #ifdef DEBUG_ENABLED
@@ -656,6 +739,13 @@ void call_with_variant_args_static_ret_dv(R (*p_method)(P...), const GDExtension
 	if (missing > dvs) {
 		r_error.error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS;
 		r_error.expected = sizeof...(P);
+		return;
+	}
+#endif
+
+#ifndef DEBUG_METHODS_ENABLED
+	if (missing == 0) {
+		call_with_variant_args_static_ret_dv_exact_helper<R, P...>(p_method, p_args, r_ret, r_error, BuildIndexSequence<sizeof...(P)>{});
 		return;
 	}
 #endif

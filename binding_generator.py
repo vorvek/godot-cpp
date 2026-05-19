@@ -999,8 +999,10 @@ def generate_builtin_class_header(builtin_api, size, used_classes, fully_used_cl
 
     if class_name == "Array":
         result.append("\ttemplate <typename... Args>")
-        result.append("\tstatic Array make(Args... p_args) {")
-        result.append("\t\treturn helpers::append_all(Array(), p_args...);")
+        result.append("\tstatic Array make(Args &&...p_args) {")
+        result.append("\t\tArray ret;")
+        result.append("\t\thelpers::append_all(ret, std::forward<Args>(p_args)...);")
+        result.append("\t\treturn ret;")
         result.append("\t}")
 
     if is_packed_array(class_name):
@@ -1460,6 +1462,9 @@ def generate_builtin_class_source(builtin_api, size, used_classes, fully_used_cl
     # Copy assignment.
     if copy_constructor_index >= 0:
         result.append(f"{class_name} &{class_name}::operator=(const {class_name} &p_other) {{")
+        result.append("\tif (this == &p_other) {")
+        result.append("\t\treturn *this;")
+        result.append("\t}")
         if builtin_api["has_destructor"]:
             result.append("\t_method_bindings.destructor(&opaque);")
         (encode, arg_name) = get_encoded_arg(
@@ -1477,7 +1482,12 @@ def generate_builtin_class_source(builtin_api, size, used_classes, fully_used_cl
 
     # Move assignment.
     result.append(f"{class_name} &{class_name}::operator=({class_name} &&p_other) {{")
+    result.append("\tif (this == &p_other) {")
+    result.append("\t\treturn *this;")
+    result.append("\t}")
     if needs_copy_instead_of_move(class_name) and copy_constructor_index >= 0:
+        if builtin_api["has_destructor"]:
+            result.append("\t_method_bindings.destructor(&opaque);")
         result.append(
             f"\t::godot::internal::_call_builtin_constructor(_method_bindings.constructor_{copy_constructor_index}, &opaque, &p_other);"
         )

@@ -781,9 +781,8 @@ void _err_flush_stdout();
 
 /**
  * Gives an error message when a method bind is invalid (likely the hash changed).
- * Avoids crashing the application in this case. It's not free, so it's debug only.
+ * Avoids crashing the application in this case.
  */
-#ifdef DEBUG_ENABLED
 #define CHECK_METHOD_BIND_RET(m_mb, m_ret) \
 	if (unlikely(!m_mb)) { \
 		ERR_PRINT_ONCE("Method bind was not found. Likely the engine method changed to an incompatible version."); \
@@ -797,7 +796,3 @@ void _err_flush_stdout();
 		return; \
 	} else \
 		((void)0)
-#else
-#define CHECK_METHOD_BIND_RET(m_mb, m_ret)
-#define CHECK_METHOD_BIND(m_mb)
-#endif

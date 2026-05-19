@@ -30,23 +30,23 @@
 
 #pragma once
 
+#include <utility>
+
 namespace godot {
 namespace helpers {
 template <typename T, typename ValueT>
-T append_all(T appendable, ValueT value) {
-	appendable.append(value);
-	return appendable;
+void append_all(T &appendable, ValueT &&value) {
+	appendable.append(std::forward<ValueT>(value));
 }
 
 template <typename T, typename ValueT, typename... Args>
-T append_all(T appendable, ValueT value, Args... args) {
-	appendable.append(value);
-	return append_all(appendable, args...);
+void append_all(T &appendable, ValueT &&value, Args &&...args) {
+	appendable.append(std::forward<ValueT>(value));
+	append_all(appendable, std::forward<Args>(args)...);
 }
 
 template <typename T>
-T append_all(T appendable) {
-	return appendable;
+void append_all(T &) {
 }
 } // namespace helpers
 } // namespace godot
